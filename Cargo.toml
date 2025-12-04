@@ -1,0 +1,15 @@
+[package]
+name = "watercolor_plot"
+version = "0.0.0"
+edition = "2024"
+
+[dependencies]
+ssh = "0.1.4"
+bytemuck = "1.23.2"
+hollow = { git = "https://github.com/Ella-Hoeppner/hollow-rs/" }
+wgpu = "27.0"
+easl = { git = "https://github.com/Ella-Hoeppner/easl/" }
+rand = "0.9.2"
+rand_pcg = "0.9.0"
+quadtree = "0.4.0"
+take_mut = "0.2.2"

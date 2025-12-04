@@ -1,0 +1,73 @@
+@{group 0
+  binding 0
+  address uniform}
+(var dimensions: vec2f)
+
+@{group 0
+  binding 1
+  address uniform}
+(var paper-rect: vec4f)
+
+@{group 0
+  binding 2
+  address storage}
+(var points: [vec2f])
+
+(defn adjust-into-paper-space [x: vec2f]: vec2f
+  (+ paper-rect.xy
+     (* x paper-rect.zw)))
+
+(struct SegmentVertexOutput
+  @{location 0} color: vec3f
+  @{builtin position} vertex-pos: vec4f)
+
+@vertex
+(defn paper-vertex [@{location 0} corner: vec2f]: @{builtin position} vec4f
+  (vec4f (adjust-into-paper-space corner)
+         0.
+         1.))
+
+@fragment
+(defn paper-fragment []: @{location 0} vec4f
+  (vec4f 1.))
+
+@vertex
+(defn segment-vertex [@{location 0} corner: vec2f
+                      @{location 1} indices: vec2u]: SegmentVertexOutput
+  (let [start (points indices.x)
+        end (points indices.y)
+        diff (- end start)
+        perp (normalize (vec2f (- diff.y) diff.x))
+        pos (+ start
+               (* diff (* (+ corner.y 1.) 0.5))
+               (* (* perp corner.x) 0.002))]
+    (SegmentVertexOutput (vec3f 1. 0. 0.)
+                         (vec4f (adjust-into-paper-space pos)
+                                0.
+                                1.))))
+
+@fragment
+(defn segment-fragment [in: SegmentVertexOutput]: @{location 0} vec4f
+  (-> in.color
+      (pow (vec3f 2.2))
+      (vec4f 1.)))
+
+(struct PointDotVertexOutput
+  @{location 0} internal-pos: vec2f
+  @{builtin position} vertex-pos: vec4f)
+
+@vertex
+(defn point-dot-vertex [@{location 0} corner: vec2f
+                        @{builtin instance-index}
+                        instance-index: u32]: PointDotVertexOutput
+  (PointDotVertexOutput corner
+                        (vec4f (+ (adjust-into-paper-space (points instance-index))
+                                  (/ (* corner 0.005) dimensions))
+                               0.
+                               1.)))
+
+@fragment
+(defn point-dot-fragment [in: PointDotVertexOutput]: @{location 0} vec4f
+  (if (>= (length in.internal-pos) 1.)
+    (discard)
+    (vec4f 1. 0. 0. 1.)))
