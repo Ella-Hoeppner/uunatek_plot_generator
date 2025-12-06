@@ -1,3 +1,4 @@
+use bytemuck::NoUninit;
 use easl::compile_easl_source_to_wgsl;
 use hollow::{
   sketch::{FrameData, Sketch},
@@ -15,10 +16,26 @@ use crate::{
   geometry::{Pos, mix},
   noise::{NoiseLayerCharacteristics, noise_field},
   path::{ConvergenceFailure, Path, PathMethods},
-  render::RenderPos,
+  plot::{
+    PAPER_DIMENSIONS, paper_outline_gcode, paper_paths_to_watercolor_gcode,
+  },
 };
 
-const PAPER_DIMENSIONS: [f64; 2] = [1.414, 1.];
+#[repr(C)]
+#[derive(Clone, Debug, Copy, Default, NoUninit)]
+pub struct RenderPos {
+  pub x: f32,
+  pub y: f32,
+}
+
+impl From<Pos> for RenderPos {
+  fn from(pos: Pos) -> Self {
+    Self {
+      x: pos.x as f32,
+      y: pos.y as f32,
+    }
+  }
+}
 
 fn filter_paths_to_inside_paper(paths: Vec<Path>, buffer: f64) -> Vec<Path> {
   paths
@@ -57,6 +74,8 @@ impl Watercolor {
   }
 }
 const SEED_FILE: &str = "seed.txt";
+const GCODE_PLOT_FILE: &str = "plot.gcode";
+const GCODE_PAPER_OUTLINE_FILE: &str = "paper_outline.gcode";
 
 fn save_seed(seed: u64) {
   std::fs::write(SEED_FILE, seed.to_string()).unwrap()
@@ -109,19 +128,19 @@ fn horizontal_circle_offset_paths(rng: &mut impl Rng) -> Option<Vec<Path>> {
 }
 
 fn distorted_circle_isolines(rng: &mut impl Rng) -> Option<Vec<Path>> {
-  let lines: usize = 40;
-  let radius_range = (0.1, 1.98);
-  let noise_fade_in_range = (0.2, 0.5);
-  let noise_fade_out_range = (1.2, 1.5);
+  let lines: usize = 60;
+  let radius_range = (0.05, 1.98);
+  let noise_fade_in_range = (0.125, 0.35);
+  let noise_fade_out_range = (1.25, 1.5);
   let page_edge_buffer = 0.1;
-  let max_segment_length = 0.3;
+  let max_segment_length = 0.5;
   //
   let noise = noise_field(
     30,
     |p, _rng| NoiseLayerCharacteristics {
-      frequency: 3. * (14f64).powf(p),
+      frequency: 3. * (16f64).powf(p),
       amplitude: 0.2 * (0.03f64).powf(p),
-      feedback: mix(0.1, 0.5, p),
+      feedback: mix(0.2, 0.5, p),
     },
     rng,
   );
@@ -372,10 +391,26 @@ impl Sketch for Watercolor {
   }
 
   fn key_down(&mut self, key: &str, _data: FrameData) {
-    if let Watercolor::Initialized(_) = self {
-      if key == "r" {
-        clear_seed();
-        *self = Watercolor::Uninitialized;
+    if let Watercolor::Initialized(inner) = self {
+      match key {
+        "r" => {
+          clear_seed();
+          *self = Watercolor::Uninitialized;
+        }
+        "p" => {
+          std::fs::write(
+            GCODE_PLOT_FILE,
+            paper_paths_to_watercolor_gcode(inner.paths.clone()),
+          )
+          .unwrap();
+          println!("saved plot gcode file");
+        }
+        "o" => {
+          std::fs::write(GCODE_PAPER_OUTLINE_FILE, paper_outline_gcode())
+            .unwrap();
+          println!("saved paper outline gcode file");
+        }
+        _ => {}
       }
     }
   }

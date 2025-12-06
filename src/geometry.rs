@@ -1,5 +1,6 @@
 use std::f64::consts::TAU;
 use std::ops::Add;
+use std::ops::Div;
 use std::ops::Mul;
 use std::ops::Sub;
 
@@ -93,6 +94,12 @@ impl From<(f64, f64)> for Pos {
   }
 }
 
+impl From<[f64; 2]> for Pos {
+  fn from([x, y]: [f64; 2]) -> Self {
+    Pos::new(x, y)
+  }
+}
+
 impl Point for Pos {
   fn point(&self) -> Vec2 {
     Vec2 {
@@ -109,6 +116,39 @@ impl Mul<f64> for Pos {
     Pos {
       x: self.x * scalar,
       y: self.y * scalar,
+    }
+  }
+}
+
+impl Mul<Pos> for Pos {
+  type Output = Pos;
+
+  fn mul(self, other: Pos) -> Self::Output {
+    Pos {
+      x: self.x * other.x,
+      y: self.y * other.y,
+    }
+  }
+}
+
+impl Div<f64> for Pos {
+  type Output = Pos;
+
+  fn div(self, scalar: f64) -> Self::Output {
+    Pos {
+      x: self.x / scalar,
+      y: self.y / scalar,
+    }
+  }
+}
+
+impl Div<Pos> for Pos {
+  type Output = Pos;
+
+  fn div(self, other: Pos) -> Self::Output {
+    Pos {
+      x: self.x / other.x,
+      y: self.y / other.y,
     }
   }
 }
@@ -131,6 +171,17 @@ impl Add for Pos {
     Pos {
       x: self.x + rhs.x,
       y: self.y + rhs.y,
+    }
+  }
+}
+
+impl Add<f64> for Pos {
+  type Output = Pos;
+
+  fn add(self, scalar: f64) -> Self::Output {
+    Pos {
+      x: self.x + scalar,
+      y: self.y + scalar,
     }
   }
 }
