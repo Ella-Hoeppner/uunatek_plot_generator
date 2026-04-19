@@ -27,6 +27,14 @@ impl Pos {
   pub const fn new(x: f64, y: f64) -> Self {
     Self { x, y }
   }
+  pub fn rot(&self, angle: f64) -> Self {
+    let cos_a = angle.cos();
+    let sin_a = angle.sin();
+    Self {
+      x: self.x * cos_a - self.y * sin_a,
+      y: self.x * sin_a + self.y * cos_a,
+    }
+  }
   pub fn mag(&self) -> f64 {
     (self.x * self.x + self.y * self.y).sqrt()
   }

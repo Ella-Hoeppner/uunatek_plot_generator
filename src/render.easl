@@ -15,7 +15,8 @@
 
 (defn adjust-into-paper-space [x: vec2f]: vec2f
   (+ paper-rect.xy
-     (* x paper-rect.zw)))
+     (* (* x (vec2f 1. -1.))
+        paper-rect.zw)))
 
 (struct SegmentVertexOutput
   @{location 0} color: vec3f

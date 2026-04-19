@@ -175,11 +175,125 @@ fn distorted_circle_isolines(rng: &mut impl Rng) -> Option<Vec<Path>> {
     })
 }
 
+fn flow_field(rng: &mut impl Rng) -> Option<Vec<Path>> {
+  let lines: usize = 90;
+  let page_edge_buffer = 0.1;
+  let max_segment_length = 0.6;
+  //
+  let noise = noise_field(
+    30,
+    |p, _rng| NoiseLayerCharacteristics {
+      frequency: 0.8 * (48f64).powf(p),
+      amplitude: 1.2 * (0.01f64).powf(p),
+      feedback: mix(0.2, 0.5, p),
+    },
+    rng,
+  );
+  (0..lines)
+    .map(|i| {
+      let p = (i as f64) / ((lines - 1) as f64);
+      let x = ((p * 2.) - 1.) * PAPER_DIMENSIONS[0] * 1.5;
+      Path::parametric(
+        |p| {
+          let y = ((p * 2.) - 1.) * PAPER_DIMENSIONS[1] * 1.5;
+          let base_pos = Pos::new(x, y);
+          Ok(base_pos + noise(base_pos) * 0.4)
+        },
+        0.01,
+      )
+      /*Path::isoline(
+        |x: Pos| {
+          let radius = mix(radius_range.0, radius_range.1, p);
+          let noise_mangitude = 0.6
+            * smoothstep(noise_fade_in_range.0, noise_fade_in_range.1, radius)
+            * smoothstep(
+              noise_fade_out_range.1,
+              noise_fade_out_range.0,
+              radius,
+            );
+          let offset_pos = x + noise(x) * noise_mangitude;
+          offset_pos.mag() - radius
+        },
+        0.25,
+        0.02,
+      )*/
+    })
+    .collect::<Result<Vec<Path>, ConvergenceFailure>>()
+    .ok()
+    .map(|paths| {
+      filter_paths_to_inside_paper(paths, page_edge_buffer)
+        .into_iter()
+        .map(|path| path.split_into_segments(max_segment_length))
+        .flatten()
+        .collect()
+    })
+}
+
+fn sd_box(pos: Pos, size: Pos) -> f64 {
+  let d = Pos::new(pos.x.abs() - size.x, pos.y.abs() - size.y);
+  Pos::new(d.x.max(0.), d.y.max(0.)).mag() + d.x.max(d.y).min(0.)
+}
+
+fn distorted_rect_isolines(rng: &mut impl Rng) -> Option<Vec<Path>> {
+  let lines: usize = 60;
+  let radius_range = (0.05, 1.98);
+  let rounding_range = (0.025, 0.5);
+  let rotation_range = (1., 1.75);
+  let noise_fade_in_range = (0.125, 0.35);
+  let noise_fade_out_range = (1.25, 1.5);
+  let page_edge_buffer = 0.1;
+  let max_segment_length = 0.5;
+  //
+  let noise = noise_field(
+    30,
+    |p, _rng| NoiseLayerCharacteristics {
+      frequency: 3. * (16f64).powf(p),
+      amplitude: 0.2 * (0.03f64).powf(p),
+      feedback: mix(0.2, 0.5, p),
+    },
+    rng,
+  );
+  (0..lines)
+    .map(|i| {
+      let p = (i as f64) / ((lines - 1) as f64);
+      Path::isoline(
+        |x: Pos| {
+          let radius = mix(radius_range.0, radius_range.1, p);
+          let rounding = mix(rounding_range.0, rounding_range.1, p);
+          let rotation = mix(rotation_range.0, rotation_range.1, p);
+          let noise_mangitude = 0.35
+            * smoothstep(noise_fade_in_range.0, noise_fade_in_range.1, radius)
+            * smoothstep(
+              noise_fade_out_range.1,
+              noise_fade_out_range.0,
+              radius,
+            );
+          let offset_pos = x.rot(rotation) + noise(x) * noise_mangitude;
+          // offset_pos.mag() - radius
+          sd_box(offset_pos, Pos::new(radius, radius)) - rounding
+        },
+        0.25,
+        0.02,
+      )
+    })
+    .collect::<Result<Vec<Path>, ConvergenceFailure>>()
+    .ok()
+    .map(|paths| {
+      filter_paths_to_inside_paper(paths, page_edge_buffer)
+        .into_iter()
+        .map(|path| path.split_into_segments(max_segment_length))
+        .flatten()
+        .collect()
+    })
+}
+
 impl Watercolor {
   fn regenerate(&mut self, wgpu: &WGPUController) {
     //
     // let path_generator = horizontal_circle_offset_paths;
-    let path_generator = distorted_circle_isolines;
+    // let path_generator = distorted_circle_isolines;
+    // let path_generator = distorted_rect_isolines;
+    let path_generator = flow_field;
     //
 
     let paths = loop {
