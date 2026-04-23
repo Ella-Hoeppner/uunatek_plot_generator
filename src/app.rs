@@ -229,6 +229,60 @@ fn flow_field(rng: &mut impl Rng) -> Option<Vec<Path>> {
     })
 }
 
+fn easl_paths(_rng: &mut impl Rng) -> Option<Vec<Path>> {
+  let contents = std::fs::read_to_string("easl_outputs/5.txt").ok()?;
+  let mut lines = contents.lines();
+
+  let header = lines.next()?.trim().strip_prefix('[')?.strip_suffix(']')?;
+  let mut header_parts = header.split_whitespace();
+  let path_len: usize = header_parts.next()?.strip_suffix('u')?.parse().ok()?;
+  let num_paths: usize =
+    header_parts.next()?.strip_suffix('u')?.parse().ok()?;
+
+  let data_line = lines.next()?.trim().strip_prefix('[')?.strip_suffix(']')?;
+
+  let mut points = Vec::with_capacity(path_len * num_paths);
+  let mut rest = data_line.trim();
+  while let Some(after_open) = rest.strip_prefix("(vec2f ") {
+    let close = after_open.find(')')?;
+    let coords = &after_open[..close];
+    let mut parts = coords.split_whitespace();
+    let x: f64 = parts.next()?.parse().ok()?;
+    let y: f64 = parts.next()?.parse().ok()?;
+    points.push(Pos::new(x, y));
+    rest = after_open[close + 1..].trim_start();
+  }
+
+  let paths = points
+    .chunks(path_len)
+    .filter(|chunk| chunk.len() == path_len)
+    .filter_map(|chunk| {
+      let path: Vec<Pos> = chunk
+        .iter()
+        .copied()
+        .filter(|p| {
+          !(p.x == -100. && p.y == -100.) && !(p.x == 0. && p.y == 0.)
+        })
+        .collect();
+      if path.is_empty() { None } else { Some(path) }
+    })
+    .collect();
+  Some(paths)
+}
+
+fn trimmed_easl_paths(rng: &mut impl Rng) -> Option<Vec<Path>> {
+  let p = easl_paths(rng).unwrap();
+  Some(vec![p[0].clone(), p[6].clone()])
+  //Some(easl_paths(rng).unwrap().into_iter().skip(253).collect())
+}
+
+fn test_paths(_rng: &mut impl Rng) -> Option<Vec<Path>> {
+  Some(vec![
+    vec![(-1., -1.).into(), (1., 1.).into()],
+    vec![(-1., 1.).into(), (1., -1.).into()],
+  ])
+}
+
 fn sd_box(pos: Pos, size: Pos) -> f64 {
   let d = Pos::new(pos.x.abs() - size.x, pos.y.abs() - size.y);
   Pos::new(d.x.max(0.), d.y.max(0.)).mag() + d.x.max(d.y).min(0.)
@@ -293,7 +347,7 @@ impl Watercolor {
     // let path_generator = horizontal_circle_offset_paths;
     // let path_generator = distorted_circle_isolines;
     // let path_generator = distorted_rect_isolines;
-    let path_generator = flow_field;
+    let path_generator = trimmed_easl_paths;
     //
 
     let paths = loop {
@@ -484,6 +538,7 @@ impl Sketch for Watercolor {
         } else {
           inner.paths.len()
         };
+        println!("{paths_to_render}");
         let segments_to_render: usize = (0..paths_to_render)
           .map(|i| inner.paths.get(i).map(|p| p.len() - 1).unwrap_or(0))
           .sum();
@@ -494,12 +549,12 @@ impl Sketch for Watercolor {
           .with_vertex_buffer(1, &inner.segment_indices_buffer)
           .with_pipeline(&inner.segment_render_pipeline)
           .draw(0..6, 0..segments_to_render as u32);
-        encoder
-          .simple_render_pass(&surface_view)
-          .with_bind_groups([&inner.primary_bind_group])
-          .with_vertex_buffer(0, &inner.corner_vertex_buffer)
-          .with_pipeline(&inner.point_dot_render_pipeline)
-          .draw(0..6, 0..inner.points_buffer.len() as u32);
+        /*encoder
+        .simple_render_pass(&surface_view)
+        .with_bind_groups([&inner.primary_bind_group])
+        .with_vertex_buffer(0, &inner.corner_vertex_buffer)
+        .with_pipeline(&inner.point_dot_render_pipeline)
+        .draw(0..6, 0..inner.points_buffer.len() as u32);*/
       });
     }
   }
