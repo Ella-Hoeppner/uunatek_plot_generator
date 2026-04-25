@@ -230,7 +230,7 @@ fn flow_field(rng: &mut impl Rng) -> Option<Vec<Path>> {
 }
 
 fn easl_paths(_rng: &mut impl Rng) -> Option<Vec<Path>> {
-  let contents = std::fs::read_to_string("easl_outputs/5.txt").ok()?;
+  let contents = std::fs::read_to_string("easl_outputs/6.txt").ok()?;
   let mut lines = contents.lines();
 
   let header = lines.next()?.trim().strip_prefix('[')?.strip_suffix(']')?;
@@ -347,7 +347,7 @@ impl Watercolor {
     // let path_generator = horizontal_circle_offset_paths;
     // let path_generator = distorted_circle_isolines;
     // let path_generator = distorted_rect_isolines;
-    let path_generator = trimmed_easl_paths;
+    let path_generator = easl_paths;
     //
 
     let paths = loop {
