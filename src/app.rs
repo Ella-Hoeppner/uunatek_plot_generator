@@ -230,7 +230,7 @@ fn flow_field(rng: &mut impl Rng) -> Option<Vec<Path>> {
 }
 
 fn easl_paths(_rng: &mut impl Rng) -> Option<Vec<Path>> {
-  let contents = std::fs::read_to_string("easl_outputs/6.txt").ok()?;
+  let contents = std::fs::read_to_string("easl_outputs/7.txt").ok()?;
   let mut lines = contents.lines();
 
   let header = lines.next()?.trim().strip_prefix('[')?.strip_suffix(']')?;

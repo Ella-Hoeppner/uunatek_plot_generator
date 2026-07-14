@@ -1,6 +1,6 @@
 use crate::{geometry::Pos, path::Path};
 
-pub const RAW_PAPER_DIMENSIONS: [f64; 2] = [210., 145.];
+pub const RAW_PAPER_DIMENSIONS: [f64; 2] = [145., 145.];
 pub const PAPER_DIMENSIONS: [f64; 2] = [
   RAW_PAPER_DIMENSIONS[0]
     / RAW_PAPER_DIMENSIONS[0].min(RAW_PAPER_DIMENSIONS[1]),
@@ -12,7 +12,7 @@ pub const PLOTTER_AREA_DIMENSIONS: (f64, f64) = (420., 297.);
 pub const PAPER_PAINT_Z: f64 = 12.;
 pub const PAPER_OFFSET: [f64; 2] = [10., 35.];
 
-pub const MAIN_PAINT_COORDS: [f64; 2] = [360., 30.];
+pub const MAIN_PAINT_COORDS: [f64; 2] = [200., 30.];
 pub const MAIN_PAINT_DOWN_Z: f64 = 10.;
 pub const MAIN_PAINT_DOWN_DURATION: f64 = 0.25;
 
